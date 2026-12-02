@@ -1,0 +1,4 @@
+comments/
+server.log
+__pycache__/
+*.tmp

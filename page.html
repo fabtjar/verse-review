@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Verse Review</title>
+<style>
+:root {
+  --bg:#0f1115; --panel:#161a21; --panel2:#1c212a; --line:#262c37; --text:#d7dce5; --muted:#7d8696;
+  --add:#12321f; --add-strong:#1f5a35; --del:#3a1619; --del-strong:#6b2229; --accent:#7aa2f7;
+  --sel:#2a3550; --cmt:#1b2233; --cmt-border:#3b4a6b; --mark:#7aa2f7;
+}
+body.light {
+  --bg:#f6f7f9; --panel:#ffffff; --panel2:#f0f2f5; --line:#dde1e7; --text:#1f2328; --muted:#656d76;
+  --add:#e6ffec; --add-strong:#abf2bc; --del:#ffebe9; --del-strong:#ffc1bc; --accent:#0969da;
+  --sel:#dbe8ff; --cmt:#f4f8ff; --cmt-border:#b6cdf5; --mark:#0969da;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 "Segoe UI",system-ui,sans-serif; display:grid; grid-template-columns:280px 1fr; height:100vh }
+aside { background:var(--panel); border-right:1px solid var(--line); overflow:auto; padding:14px 0 }
+aside select { margin:0 16px 10px; width:calc(100% - 32px); background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:600 13px "Segoe UI",system-ui,sans-serif }
+aside .rev { margin:0 16px 12px; color:var(--muted); font-size:12px }
+aside .rev b { color:var(--text); font-weight:600 }
+aside .totals { margin:0 16px 10px; font-size:12px }
+aside a { display:flex; gap:8px; align-items:baseline; padding:5px 16px; color:var(--text); text-decoration:none; font-size:12.5px }
+aside a:hover { background:var(--panel2) }
+aside a .n { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+aside a .d { color:var(--muted); font-size:11px; display:block }
+.cc { color:var(--accent); font-size:11.5px }
+main { overflow:auto; padding:16px 20px 60px }
+.toolbar { display:flex; gap:10px; align-items:center; margin-bottom:14px; color:var(--muted); font-size:12px; flex-wrap:wrap }
+.toolbar button, .btn { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; font:inherit; font-size:12px }
+.btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600 }
+body:not(.light) .btn.primary { color:#0f1115 }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden }
+.seg button { border:0; border-radius:0 }
+.seg button.on { background:var(--accent); color:#fff; font-weight:600 }
+body:not(.light) .seg button.on { color:#0f1115 }
+.hint { margin-left:auto }
+.banner { padding:10px 14px; border-radius:8px; margin-bottom:14px; background:var(--del); border:1px solid var(--del-strong) }
+.empty-state { color:var(--muted); padding:30px 0 }
+.file { border:1px solid var(--line); border-radius:8px; margin-bottom:18px; overflow:hidden; background:var(--panel) }
+.file header { position:sticky; top:-16px; z-index:3; display:flex; align-items:center; gap:10px; padding:8px 12px; background:var(--panel2); border-bottom:1px solid var(--line) }
+.file.collapsed table { display:none }
+.file.collapsed .tog { transform:rotate(-90deg) }
+.tog { background:none; border:0; color:var(--muted); cursor:pointer; font-size:12px }
+.badge { font:600 11px ui-monospace,monospace; padding:1px 6px; border-radius:4px }
+.badge.M { background:#3b3413; color:#e5c45c } .badge.A { background:var(--add-strong); color:#8fe3a8 } .badge.D { background:var(--del-strong); color:#f2a0a6 }
+body.light .badge.M { background:#fff3c4; color:#7a5c00 } body.light .badge.A { color:#1a7f37 } body.light .badge.D { color:#a40e26 }
+.path { font:12.5px ui-monospace,"Cascadia Code",Consolas,monospace; flex:1 }
+.path .dir { color:var(--muted) }
+.stats { font:12px ui-monospace,monospace }
+.plus { color:#73d08f } .minus { color:#f0848c }
+body.light .plus { color:#1a7f37 } body.light .minus { color:#cf222e }
+table.diff { width:100%; border-collapse:collapse; table-layout:fixed; font:12.5px/1.55 "Cascadia Code",Consolas,ui-monospace,monospace }
+col.c-ln { width:52px } col.c-sg { width:22px }
+body.inline table.split, body:not(.inline) table.inline { display:none !important }
+td { padding:0 8px; vertical-align:top; white-space:pre-wrap; word-break:break-all }
+td.ln { text-align:right; color:#545c6a; user-select:none; cursor:pointer; position:relative }
+td.ln:empty { cursor:default }
+table.split td.ln { border-right:1px solid var(--line) }
+table.split td.cd + td.ln { border-left:1px solid var(--line) }
+table.inline td.ln + td.sg { border-left:1px solid var(--line) }
+td.ln:not(:empty):hover { color:var(--accent) }
+td.cd.del, td.sg.del { background:var(--del) } td.ln.del { background:#2c1215; color:#b8676e }
+td.cd.add, td.sg.add { background:var(--add) } td.ln.add { background:#0e2818; color:#5fae79 }
+body.light td.ln { color:#8c959f }
+body.light td.ln.del { background:#ffd7d5; color:#9a3a3a } body.light td.ln.add { background:#ccffd8; color:#1a7f37 }
+td.sg { text-align:center; padding:0; user-select:none; color:#545c6a }
+td.sg.del { color:#f0848c } td.sg.add { color:#73d08f }
+td.cd.empty { background:repeating-linear-gradient(135deg,#14171d 0 6px,#171b22 6px 12px) }
+body.light td.cd.empty { background:repeating-linear-gradient(135deg,#f3f4f6 0 6px,#eceef1 6px 12px) }
+td.cd.del .ch { background:var(--del-strong); border-radius:2px }
+td.cd.add .ch { background:var(--add-strong); border-radius:2px }
+td.ln.sel, tr td.ln.sel { background:var(--sel) !important; color:var(--accent) !important }
+tr.selrow td.cd { box-shadow:inset 0 0 0 999px rgba(122,162,247,.10) }
+td.ln.marked::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--mark) }
+tr.hid { display:none }
+tr.hid.show { display:table-row }
+tr.gap.open { display:none }
+tr.gap td { background:#131820; color:var(--muted); padding:3px 8px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); cursor:default }
+body.light tr.gap td { background:#eef3fb }
+tr.gap button { background:none; border:0; color:var(--accent); cursor:pointer; font:inherit; padding:0 10px 0 0 }
+tr.gap .ctx { opacity:.75 }
+tr.cmt td, tr.cmt-edit td { padding:6px 10px 8px 60px; background:var(--bg); white-space:normal; cursor:default }
+.card { background:var(--cmt); border:1px solid var(--cmt-border); border-radius:8px; padding:8px 12px; font:13px/1.45 "Segoe UI",system-ui,sans-serif; max-width:820px }
+.card .meta { display:flex; gap:8px; align-items:center; color:var(--muted); font-size:11.5px; margin-bottom:4px }
+.card .meta .acts { margin-left:auto; display:flex; gap:4px }
+.card .meta .acts button { background:none; border:0; color:var(--muted); cursor:pointer; font:inherit; padding:0 4px }
+.card .meta .acts button:hover { color:var(--accent) }
+.card .txt { white-space:pre-wrap; word-break:break-word }
+.card textarea { width:100%; min-height:64px; resize:vertical; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:13px/1.45 "Segoe UI",system-ui,sans-serif }
+.card textarea:focus { outline:2px solid var(--accent); outline-offset:-1px }
+.card .row { display:flex; gap:6px; justify-content:flex-end; margin-top:6px; align-items:center }
+.card .row .k { color:var(--muted); font-size:11px; margin-right:auto }
+.card pre { margin:6px 0 0; padding:6px 8px; background:var(--panel); border-radius:6px; font:12px/1.5 "Cascadia Code",Consolas,monospace; overflow:auto }
+.gapc { color:var(--accent); margin-right:10px }
+.kw { color:#c792ea } .ty { color:#4fc1b5 } .fn { color:#82aaff } .id { color:#d7dce5 } .co, .nu { color:#f78c6c }
+.str { color:#c3e88d } .cm { color:#6a7385; font-style:italic } .ef { color:#ffcb6b } .pa { color:#6a7385 } .op { color:#89ddff }
+body.light .kw { color:#8250df } body.light .ty { color:#0a7d74 } body.light .fn { color:#0550ae } body.light .id { color:#1f2328 }
+body.light .co, body.light .nu { color:#bc4c00 } body.light .str { color:#0a3069 } body.light .cm { color:#6e7781 }
+body.light .ef { color:#953800 } body.light .pa { color:#8c959f } body.light .op { color:#cf222e }
+</style></head><body>
+<aside>
+  <select id="project"></select>
+  <div class="rev" id="rev"></div>
+  <div class="totals" id="totals"></div>
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <div class="toolbar">
+    <span class="seg"><button id="v-split">Side by side</button><button id="v-inline">Inline</button></span>
+    <button id="allBtn">Show all lines</button>
+    <button id="collapseBtn">Collapse / expand files</button>
+    <button id="themeBtn"></button>
+    <button id="refreshBtn">&#x21bb; Refresh</button>
+    <span class="hint">Drag line numbers to comment &middot; updated <span id="when"></span></span>
+  </div>
+  <div id="banner"></div>
+  <div id="loose"></div>
+  <div id="files"><div class="empty-state">Loading…</div></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const params = new URLSearchParams(location.search);
+let project = params.get('project');
+let data = null, sig = null, editing = false, loading = false;
+const openGaps = new Set(), collapsedFiles = new Set();
+let commentGaps = new Set();
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+
+// ---------- settings ----------
+function setView(v) {
+  document.body.classList.toggle('inline', v === 'inline');
+  $('#v-split').classList.toggle('on', v !== 'inline');
+  $('#v-inline').classList.toggle('on', v === 'inline');
+  localStorage.setItem('verseReviewView', v);
+}
+function setTheme(t) {
+  document.body.classList.toggle('light', t === 'light');
+  $('#themeBtn').textContent = t === 'light' ? '☾ Dark' : '☀ Light';
+  localStorage.setItem('verseReviewTheme', t);
+}
+$('#v-split').onclick = () => setView('split');
+$('#v-inline').onclick = () => setView('inline');
+$('#themeBtn').onclick = () => setTheme(document.body.classList.contains('light') ? 'dark' : 'light');
+setView(localStorage.getItem('verseReviewView') || 'split');
+setTheme(localStorage.getItem('verseReviewTheme') || 'dark');
+
+// ---------- loading ----------
+async function init() {
+  const {projects} = await api('/api/projects');
+  if (!project || !projects.includes(project)) project = projects[0];
+  $('#project').innerHTML = projects.map(p => `<option ${p === project ? 'selected' : ''}>${esc(p)}</option>`).join('');
+  $('#project').onchange = e => { location.search = '?project=' + encodeURIComponent(e.target.value); };
+  document.title = 'Verse Review · ' + project;
+  await load();
+  setInterval(poll, 3000);
+}
+
+let reloadQueued = false;
+async function load() {
+  if (loading) { reloadQueued = true; return; }
+  loading = true;
+  try {
+    do {
+      reloadQueued = false;
+      const s = (await api('/api/signature?project=' + encodeURIComponent(project))).sig;
+      const d = await api('/api/diff?project=' + encodeURIComponent(project));
+      sig = s; data = d;
+      $('#banner').innerHTML = '';
+      if (!editing) { const main = $('main'), scroll = main.scrollTop; render(); main.scrollTop = scroll; }
+    } while (reloadQueued);
+  } catch (e) {
+    $('#banner').innerHTML = `<div class="banner">${esc(e.message)}</div>`;
+  } finally { loading = false; }
+}
+
+async function poll() {
+  if (editing || loading) return;
+  try {
+    const s = (await api('/api/signature?project=' + encodeURIComponent(project))).sig;
+    $('#banner').innerHTML = '';
+    if (s !== sig) await load();
+  } catch (e) {
+    $('#banner').innerHTML = '<div class="banner">The diff server has stopped. Ask the agent to open Verse Review again.</div>';
+  }
+}
+$('#refreshBtn').onclick = load;
+
+// ---------- rendering ----------
+function render() {
+  const d = data;
+  $('#rev').innerHTML = `since <b>r${d.base.rev}</b> “${esc(d.base.msg)}”<br>to <b>working files</b>` +
+    (d.head.rev !== d.base.rev ? ` (backups up to r${d.head.rev})` : '');
+  const add = d.files.reduce((a, f) => a + f.added, 0), rem = d.files.reduce((a, f) => a + f.removed, 0);
+  const nc = d.comments.length;
+  $('#totals').innerHTML = `<span class="plus">+${add}</span> <span class="minus">&minus;${rem}</span> · ${d.files.length} file${d.files.length === 1 ? '' : 's'}` +
+    (nc ? ` · <span class="cc">${nc} comment${nc === 1 ? '' : 's'}</span>` : '');
+  $('#when').textContent = d.generated;
+
+  $('#nav').innerHTML = d.files.map(f => {
+    const short = f.path.replace('Content/VerseCode/', ''), i = short.lastIndexOf('/');
+    const c = d.comments.filter(c => c.file === f.path).length;
+    return `<a href="#f${f.idx}"><span class="badge ${f.status}">${f.status}</span><span class="n">${esc(short.slice(i + 1))}` +
+      `<span class="d">${esc(short.slice(0, i))}</span></span>${c ? `<span class="cc">&#128172;${c}</span>` : ''}` +
+      `<span class="plus">+${f.added}</span><span class="minus">&minus;${f.removed}</span></a>`;
+  }).join('');
+
+  $('#files').innerHTML = d.files.length ? d.files.map(f => {
+    const short = f.path.replace('Content/VerseCode/', ''), i = short.lastIndexOf('/');
+    return `<section class="file ${collapsedFiles.has(f.path) ? 'collapsed' : ''}" id="f${f.idx}" data-path="${esc(f.path)}">` +
+      `<header><button class="tog">&#9662;</button><span class="badge ${f.status}">${f.status}</span>` +
+      `<span class="path"><span class="dir">${esc(short.slice(0, i + 1))}</span>${esc(short.slice(i + 1))}</span>` +
+      `<span class="stats"><span class="plus">+${f.added}</span> <span class="minus">&minus;${f.removed}</span></span></header>` +
+      `<table class="diff split"><colgroup><col class="c-ln"><col><col class="c-ln"><col></colgroup><tbody>${f.split}</tbody></table>` +
+      `<table class="diff inline"><colgroup><col class="c-ln"><col class="c-ln"><col class="c-sg"><col></colgroup><tbody>${f.inline}</tbody></table></section>`;
+  }).join('') : '<div class="empty-state">No Verse changes since the last check-in.</div>';
+
+  renderComments();
+}
+
+function rowLine(tr, side) { return +(side === 'old' ? tr.dataset.o : tr.dataset.n) || 0; }
+function findRow(table, side, line) { return table.querySelector(`tr.r[data-${side === 'old' ? 'o' : 'n'}="${line}"]`); }
+
+function renderComments() {
+  document.querySelectorAll('tr.cmt').forEach(r => r.remove());
+  document.querySelectorAll('td.ln.marked').forEach(td => td.classList.remove('marked'));
+  commentGaps = new Set();
+  const loose = [];
+  for (const c of data.comments) {
+    const sec = document.querySelector(`section.file[data-path="${CSS.escape(c.file)}"]`);
+    const line = c.side === 'old' ? c.end : c.cur_end;
+    if (!sec || !line) { loose.push(c); continue; }
+    const start = c.side === 'old' ? c.start : c.cur_start;
+    for (const table of sec.querySelectorAll('table')) {
+      const anchor = findRow(table, c.side, line);
+      if (!anchor) continue;
+      for (let n = start; n <= line; n++) {
+        const tr = findRow(table, c.side, n);
+        if (!tr) continue;
+        markLn(tr, c.side);
+        const g = [...tr.classList].find(k => /^g\d+-\d+$/.test(k));
+        if (g) commentGaps.add(g.slice(1));
+      }
+      let after = anchor;
+      while (after.nextElementSibling && after.nextElementSibling.classList.contains('cmt')) after = after.nextElementSibling;
+      after.insertAdjacentHTML('afterend', `<tr class="cmt" data-id="${c.id}"><td colspan="4">${cardHtml(c, start, line)}</td></tr>`);
+    }
+  }
+  $('#loose').innerHTML = loose.length ? `<section class="file"><header><span class="path">Comments whose code can no longer be found</span></header>` +
+    `<table class="diff"><tbody>${loose.map(c => `<tr class="cmt" data-id="${c.id}"><td>${cardHtml(c, c.start, c.end, true)}</td></tr>`).join('')}</tbody></table></section>` : '';
+  applyGaps();
+}
+
+function markLn(tr, side) {
+  const tds = [...tr.querySelectorAll('td.ln')];
+  if (tr.closest('table').classList.contains('inline')) { tds.forEach(td => td.classList.add('marked')); return; }
+  const td = tds.find(td => td.dataset.side === side) || tds[1];
+  td.classList.add('marked');
+}
+
+function cardHtml(c, start, end, showCode) {
+  const range = start === end ? `Line ${start}` : `Lines ${start}–${end}`;
+  const where = (c.side === 'old' ? 'old code · ' : '') + range + (showCode ? ' · ' + esc(c.file.split('/').pop()) : '');
+  return `<div class="card"><div class="meta"><span>${where}</span><span class="acts">` +
+    `<button data-act="edit">Edit</button><button data-act="delete">Delete</button></span></div>` +
+    `<div class="txt">${esc(c.text)}</div>${showCode ? `<pre>${esc(c.code)}</pre>` : ''}</div>`;
+}
+
+// ---------- gaps ----------
+function applyGaps() {
+  document.querySelectorAll('tr.gap').forEach(gap => {
+    const g = gap.dataset.g, open = openGaps.has(g) || commentGaps.has(g);
+    gap.classList.toggle('open', open);
+    gap.closest('tbody').querySelectorAll('.g' + CSS.escape(g)).forEach(r => r.classList.toggle('show', open));
+  });
+  $('#allBtn').textContent = document.querySelector('tr.gap:not(.open)') ? 'Show all lines' : 'Hide unchanged lines';
+}
+$('#allBtn').onclick = () => {
+  if (document.querySelector('tr.gap:not(.open)')) document.querySelectorAll('tr.gap').forEach(g => openGaps.add(g.dataset.g));
+  else openGaps.clear();
+  applyGaps();
+};
+$('#collapseBtn').onclick = () => {
+  const fs = [...document.querySelectorAll('#files section.file')];
+  const c = !fs.every(f => f.classList.contains('collapsed'));
+  fs.forEach(f => { f.classList.toggle('collapsed', c); c ? collapsedFiles.add(f.dataset.path) : collapsedFiles.delete(f.dataset.path); });
+};
+
+// ---------- clicks ----------
+document.addEventListener('click', async e => {
+  const t = e.target;
+  if (t.closest('.gapbtn')) { openGaps.add(t.closest('tr').dataset.g); applyGaps(); return; }
+  if (t.closest('.tog')) {
+    const s = t.closest('section'); s.classList.toggle('collapsed');
+    s.classList.contains('collapsed') ? collapsedFiles.add(s.dataset.path) : collapsedFiles.delete(s.dataset.path);
+    return;
+  }
+  const act = t.dataset && t.dataset.act;
+  if (act === 'delete') {
+    await api('/api/comments/delete', {project, id: +t.closest('tr').dataset.id});
+    await load();
+  } else if (act === 'edit') {
+    const id = +t.closest('tr').dataset.id, c = data.comments.find(c => c.id === id);
+    const card = t.closest('.card');
+    editing = true;
+    card.querySelector('.txt').outerHTML = editorHtml(c.text, 'Save');
+    const ta = card.querySelector('textarea'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    card.querySelector('.meta .acts').remove();
+    card.dataset.editId = id;
+  } else if (act === 'save') {
+    const card = t.closest('.card'), text = card.querySelector('textarea').value.trim();
+    if (!text) return;
+    try {
+      if (card.dataset.editId) await api('/api/comments/edit', {project, id: +card.dataset.editId, text});
+      else await api('/api/comments/add', {project, file: pending.file, side: pending.side, start: pending.start, end: pending.end, text});
+    } catch (err) { alert(err.message); return; }
+    closeEditor(); await load();
+  } else if (act === 'cancel') {
+    closeEditor(); renderComments();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.tagName !== 'TEXTAREA') return;
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.target.closest('.card').querySelector('[data-act=save]').click(); }
+  if (e.key === 'Escape') { e.preventDefault(); e.target.closest('.card').querySelector('[data-act=cancel]').click(); }
+});
+
+function editorHtml(text, label) {
+  return `<textarea placeholder="Comment for the agent…">${esc(text)}</textarea><div class="row"><span class="k">Ctrl+Enter to save · Esc to cancel</span>` +
+    `<button class="btn" data-act="cancel">Cancel</button><button class="btn primary" data-act="save">${label}</button></div>`;
+}
+function closeEditor() {
+  editing = false; pending = null;
+  document.querySelectorAll('tr.cmt-edit').forEach(r => r.remove());
+  clearSel();
+}
+
+// ---------- line selection ----------
+let drag = null, pending = null;
+
+function cellInfo(td) {
+  if (!td || !td.classList.contains('ln') || !td.textContent.trim()) return null;
+  const tr = td.closest('tr.r'), table = td.closest('table'), sec = td.closest('section.file');
+  if (!tr || !sec || !sec.dataset.path) return null;
+  let side = td.dataset.side;
+  if (table.classList.contains('split') && tr.classList.contains('eq')) side = 'new';
+  const line = rowLine(tr, side);
+  return line ? {tr, table, sec, side, line} : null;
+}
+
+function clearSel() {
+  document.querySelectorAll('td.ln.sel').forEach(td => td.classList.remove('sel'));
+  document.querySelectorAll('tr.selrow').forEach(tr => tr.classList.remove('selrow'));
+}
+function showSel() {
+  clearSel();
+  const [a, b] = [Math.min(drag.start, drag.end), Math.max(drag.start, drag.end)];
+  for (let n = a; n <= b; n++) {
+    const tr = findRow(drag.table, drag.side, n);
+    if (!tr) continue;
+    tr.classList.add('selrow');
+    const tds = [...tr.querySelectorAll('td.ln')];
+    if (drag.table.classList.contains('inline')) tds.forEach(td => td.classList.add('sel'));
+    else (tds.find(td => td.dataset.side === drag.side && td.textContent.trim()) || tds[1]).classList.add('sel');
+  }
+}
+
+document.addEventListener('mousedown', e => {
+  const info = cellInfo(e.target.closest('td'));
+  if (!info || e.button !== 0) return;
+  e.preventDefault();
+  if (editing && document.querySelector('tr.cmt-edit textarea')?.value.trim() && !confirm('Discard the comment you are writing?')) return;
+  closeEditor();
+  if (e.shiftKey && pending && pending.file === info.sec.dataset.path && pending.side === info.side && pending.table === info.table) {
+    drag = {...info, start: pending.anchor, end: info.line};
+  } else {
+    drag = {...info, start: info.line, end: info.line};
+  }
+  showSel();
+});
+document.addEventListener('mouseover', e => {
+  if (!drag) return;
+  const info = cellInfo(e.target.closest('td'));
+  if (info && info.table === drag.table && info.side === drag.side) { drag.end = info.line; showSel(); }
+});
+document.addEventListener('mouseup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  const start = Math.min(d.start, d.end), end = Math.max(d.start, d.end);
+  pending = {file: d.sec.dataset.path, side: d.side, start, end, table: d.table, anchor: d.start};
+  openEditor(d.table, d.side, start, end);
+});
+
+function openEditor(table, side, start, end) {
+  editing = true;
+  let after = findRow(table, side, end);
+  while (after.nextElementSibling && after.nextElementSibling.classList.contains('cmt')) after = after.nextElementSibling;
+  const range = start === end ? `Line ${start}` : `Lines ${start}–${end}`;
+  after.insertAdjacentHTML('afterend', `<tr class="cmt-edit"><td colspan="4"><div class="card"><div class="meta"><span>${side === 'old' ? 'old code · ' : ''}${range}</span></div>${editorHtml('', 'Add comment')}</div></td></tr>`);
+  const ta = after.nextElementSibling.querySelector('textarea');
+  ta.focus({preventScroll: true});
+}
+
+window.addEventListener('beforeunload', e => { if (document.querySelector('textarea')?.value.trim()) e.preventDefault(); });
+init().catch(e => { $('#files').innerHTML = `<div class="banner">${esc(e.message)}</div>`; });
+</script>
+</body></html>
