@@ -7,6 +7,8 @@ A local diff browser for Verse code in UEFN projects that use lore (Unreal Revis
 - Comments are saved to a JSON file the agent reads. Say "implement my comments" and the agent makes the changes and deletes each comment it has done.
 - Comments are cleared automatically after your next check-in.
 
+![Side-by-side diff with comments on new and removed code](docs/side-by-side-dark.png)
+
 Only the Python standard library is needed. Windows only (it uses UEFN's `lore.exe`).
 
 ## Setup
@@ -30,6 +32,10 @@ python verse_review.py open        # from inside a lore project
 which starts a local server on `127.0.0.1:8765` and opens the page. The server only listens on your machine, and it exits about 2 minutes after the last page is closed.
 
 Then comment in the page and ask the agent to **"implement my comments"**.
+
+![Writing a comment on a range of lines](docs/writing-comment.png)
+
+![Inline view in the light theme](docs/inline-light.png)
 
 Other commands:
 
